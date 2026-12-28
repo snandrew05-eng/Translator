@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0B5ED7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="LinguaContext">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link id="pwaManifestLink" rel="manifest">
+    <link id="appleIconLink" rel="apple-touch-icon">
+    <title>LinguaContext — Переводчик и Словарь</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифт Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        rc: {
+                            dark: '#0B5ED7',
+                            primary: '#0D6EFD',
+                            soft: '#E7F1FF',
+                            border: '#CFE2FF',
+                            bg: '#F4F7FB'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            background-color: #F4F7FB;
+        }
+        /* 3D переворот карточки */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 { transform: rotateY(180deg); }
+        /* Анимация вкладок */
+        .tab-content { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Скрытие скроллбара */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Отступ под нижнюю панель */
+        .pb-nav { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+        /* Плавный поворот кнопки обмена языков */
+        .swap-anim { transition: transform 0.35s ease; }
+        .swap-anim.rotated { transform: rotate(180deg); }
+        /* Подсветка слова в примерах */
+        mark.ctx-hl {
+            background-color: #E7F1FF;
+            color: #0B5ED7;
+            font-weight: 700;
+            padding: 0 3px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+    <!-- Верхняя шапка в стиле Reverso Context -->
+    <header class="bg-rc-dark text-white px-4 py-3 shadow-md sticky top-0 z-30">
+        <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-white/20 p-1.5 rounded-xl backdrop-blur-sm">
+                    <i data-lucide="languages" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight">LinguaContext</h1>
+                    <p class="text-[11px] text-blue-100 leading-none">Контекстный перевод и словарь</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Переключатель акцента US/UK -->
+                <button id="accentToggleBtn" onclick="toggleAccent()" title="Акцент произношения"
+                    class="text-[11px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1.5 rounded-lg border border-white/20 transition active:scale-95">
+                    US
+                </button>
+                <div class="text-xs bg-white text-rc-dark px-2.5 py-1.5 rounded-full font-bold flex items-center gap-1 shadow-sm">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                    <span id="headerWordCount">0</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Контейнер для уведомлений (Toast) -->
+    <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-sm pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Основной контент -->
+    <main class="flex-1 w-full max-w-md mx-auto px-3.5 pt-3.5 pb-nav">
+
+        <!-- ==================== ВКЛАДКА 1: ПЕРЕВОД ==================== -->
+        <section id="tab-translate" class="tab-content space-y-3.5">
+            <!-- Переключатель направления EN ⇄ RU -->
+            <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-rc-border flex items-center justify-between">
+                <button id="langFromBtn" class="flex-1 py-2 text-sm font-bold text-rc-dark bg-rc-soft rounded-xl transition">
+                    Английский
+                </button>
+                <button id="swapLangBtn" onclick="swapLanguages()" aria-label="Поменять языки"
+                    class="mx-2 p-2.5 bg-rc-primary hover:bg-rc-dark text-white rounded-xl active:scale-95 transition shadow-sm">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4 swap-anim" id="swapIcon"></i>
+                </button>
+                <button id="langToBtn" class="flex-1 py-2 text-sm font-semibold text-slate-500 rounded-xl transition">
+                    Русский
+                </button>
+            </div>
+
+            <!-- Поле ввода -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-3.5 pb-2">
+                    <textarea id="translateInput" rows="2"
+                        placeholder="Введите слово или фразу..."
+                        onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); performTranslation();}"
+                        class="w-full text-xl font-semibold text-slate-900 placeholder-slate-300 focus:outline-none resize-none leading-snug"></textarea>
+                </div>
+                <div class="flex items-center justify-between px-3 py-2 bg-slate-50 border-t border-slate-100">
+                    <div class="flex items-center gap-1">
+                        <button onclick="pasteIntoTranslator()" title="Вставить"
+                            class="p-2 text-slate-500 hover:text-rc-primary hover:bg-rc-soft rounded-xl transition active:scale-95 flex items-center gap-1 text-xs font-medium">
+                            <i data-lucide="clipboard-paste" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Вставить</span>
+                        </button>
+                        <button onclick="speakInputText()" title="Озвучить"
+                            class="p-2 text-slate-500 hover:text-rc-primary hover:bg-rc-soft rounded-xl transition active:scale-95">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="clearTranslator()" title="Очистить"
+                            class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition active:scale-95">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <button id="translateBtn" onclick="performTranslation()"
+                        class="bg-rc-primary hover:bg-rc-dark active:scale-[0.97] text-white font-semibold px-5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition text-sm">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                        <span>Перевести</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- История последних переводов -->
+            <div id="historySection" class="hidden">
+                <div class="flex items-center justify-between mb-1.5 px-1">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Недавние</span>
+                    <button onclick="clearHistory()" class="text-[11px] font-semibold text-slate-400 hover:text-rose-500">Очистить</button>
+                </div>
+                <div id="historyList" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+            </div>
+
+            <!-- Индикатор загрузки -->
+            <div id="translateLoading" class="hidden bg-white rounded-2xl p-8 text-center shadow-sm border border-slate-200">
+                <div class="w-8 h-8 border-4 border-rc-border border-t-rc-primary rounded-full animate-spin mx-auto mb-3"></div>
+                <p class="text-sm font-medium text-slate-500">Подбираю переводы, определения и примеры...</p>
+            </div>
+
+            <!-- Результаты подробного разбора (в стиле Reverso Context) -->
+            <div id="translateResult" class="hidden space-y-3">
+
+                <!-- 1. Основная карточка перевода -->
+                <div class="bg-white rounded-2xl shadow-sm border border-rc-border p-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2 mb-1">
+                                <span id="resSourceWord" class="text-xs font-bold text-rc-dark bg-rc-soft px-2 py-0.5 rounded-md"></span>
+                                <span id="resPhonetic" class="text-xs font-medium text-slate-500 font-mono"></span>
+                            </div>
+                            <h2 id="mainTranslationText" class="text-2xl font-extrabold text-slate-900 break-words leading-tight"></h2>
+                        </div>
+                        <button onclick="playPronunciation()" title="Произношение"
+                            class="shrink-0 p-3 bg-rc-soft hover:bg-rc-border text-rc-dark rounded-2xl active:scale-95 transition">
+                            <i data-lucide="volume-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Варианты перевода (чипы) -->
+                    <div id="altTranslationsWrap" class="mt-4 pt-3 border-t border-slate-100 hidden">
+                        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                            Варианты перевода (нажми, чтобы выбрать)
+                        </p>
+                        <div id="altTranslationsList" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+
+                    <!-- Кнопка сохранения в словарь -->
+                    <button id="saveWordBtn" onclick="saveCurrentTranslation()"
+                        class="mt-4 w-full bg-rc-dark hover:bg-blue-800 active:scale-[0.98] text-white font-semibold py-3 rounded-xl shadow-sm flex items-center justify-center gap-2 transition text-sm">
+                        <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                        <span>Сохранить в словарь</span>
+                    </button>
+                </div>
+
+                <!-- 2. Части речи и определения (Free Dictionary API) -->
+                <div id="definitionsCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="book-text" class="w-4 h-4 text-rc-primary"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Части речи и определения</h3>
+                    </div>
+                    <div id="definitionsList" class="space-y-3.5"></div>
+                </div>
+
+                <!-- 3. Примеры в контексте -->
+                <div id="examplesCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="quote" class="w-4 h-4 text-rc-primary"></i>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Примеры в контексте</h3>
+                    </div>
+                    <div id="examplesList" class="space-y-2.5"></div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- ==================== ВКЛАДКА 2: СЛОВАРЬ ==================== -->
+        <section id="tab-dictionary" class="tab-content hidden space-y-3.5">
+            <!-- Баннер установки как отдельного приложения (PWA) -->
+            <div id="installPwaBanner" class="bg-rc-soft border border-rc-border rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                <div class="text-xs text-slate-700 leading-snug">
+                    <span class="font-bold text-rc-dark">Иконка на экран:</span> открой файл по ссылке/хостингу и нажми «На экран Домой».
+                </div>
+                <button id="installPwaBtn" onclick="triggerPwaInstall()"
+                    class="hidden shrink-0 bg-rc-dark text-white text-xs font-bold px-3 py-1.5 rounded-xl active:scale-95 transition">
+                    Установить
+                </button>
+            </div>
+
+            <!-- Поиск и ручное добавление -->
+            <div class="flex gap-2">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="dictSearch" type="text" oninput="renderDictionary()" placeholder="Поиск по слову или переводу..."
+                        class="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-rc-primary/25 focus:border-rc-primary">
+                </div>
+                <button onclick="openAddWordModal()" title="Добавить вручную"
+                    class="bg-rc-primary hover:bg-rc-dark text-white px-4 rounded-2xl shadow-sm active:scale-95 transition flex items-center justify-center">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Фильтры -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                <button onclick="setDictFilter('all')" id="filter-all"
+                    class="dict-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-rc-dark text-white whitespace-nowrap shadow-sm">
+                    Все
+                </button>
+                <button onclick="setDictFilter('learning')" id="filter-learning"
+                    class="dict-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
+                    На изучении
+                </button>
+                <button onclick="setDictFilter('learned')" id="filter-learned"
+                    class="dict-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap">
+                    Выученные
+                </button>
+            </div>
+
+            <!-- Список слов -->
+            <div id="dictionaryList" class="space-y-2.5"></div>
+
+            <!-- Резервное копирование словаря при обновлениях -->
+            <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-slate-500">Бэкап словаря:</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="exportDictionaryJson()"
+                        class="text-xs font-bold text-rc-dark bg-rc-soft px-3 py-1.5 rounded-xl active:scale-95 transition">
+                        Скачать JSON
+                    </button>
+                    <label class="text-xs font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl active:scale-95 transition cursor-pointer">
+                        Загрузить
+                        <input type="file" accept=".json,application/json" onchange="importDictionaryJson(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== ВКЛАДКА 4: ТЕСТЫ ==================== -->
+        <section id="tab-quiz" class="tab-content hidden space-y-3.5">
+            <!-- Режим теста -->
+            <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-rc-border flex">
+                <button id="quizModeChoiceBtn" onclick="setQuizMode('choice')"
+                    class="flex-1 py-2.5 text-sm font-bold rounded-xl bg-rc-primary text-white transition">
+                    Выбор из 4
+                </button>
+                <button id="quizModeTypeBtn" onclick="setQuizMode('type')"
+                    class="flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-600 transition">
+                    Ввод перевода
+                </button>
+            </div>
+
+            <!-- Счётчик и серия -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white px-4 py-2.5 rounded-2xl border border-slate-200 flex items-center justify-between text-xs shadow-sm">
+                    <span class="text-slate-500 font-semibold">Верно</span>
+                    <span class="font-extrabold text-rc-dark text-sm"><span id="quizScore">0</span> / <span id="quizTotal">0</span></span>
+                </div>
+                <div class="bg-white px-4 py-2.5 rounded-2xl border border-slate-200 flex items-center justify-between text-xs shadow-sm">
+                    <span class="text-slate-500 font-semibold">Серия</span>
+                    <span class="font-extrabold text-amber-500 text-sm flex items-center gap-1">
+                        <i data-lucide="flame" class="w-3.5 h-3.5 fill-amber-400"></i>
+                        <span id="quizStreak">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Карточка вопроса -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 text-center space-y-4">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-1">Как переводится слово?</p>
+                    <h2 id="quizWordText" class="text-3xl font-extrabold text-slate-900">Word</h2>
+                    <button onclick="speakText(quizCurrentWord ? quizCurrentWord.en : '', getAccentLang())"
+                        class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold text-rc-dark bg-rc-soft px-3.5 py-1.5 rounded-full active:scale-95 transition">
+                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                        Послушать
+                    </button>
+                </div>
+
+                <!-- Выбор из 4 вариантов -->
+                <div id="quizChoiceOptions" class="grid grid-cols-1 gap-2.5 pt-1"></div>
+
+                <!-- Ввод текста -->
+                <div id="quizTypeArea" class="hidden space-y-3 pt-1">
+                    <input id="quizTypeInput" type="text" placeholder="Введи перевод на русском..."
+                        onkeydown="if(event.key==='Enter') checkTypedAnswer()"
+                        class="w-full border border-slate-300 rounded-2xl px-4 py-3.5 text-center text-base font-semibold focus:outline-none focus:ring-2 focus:ring-rc-primary/25 focus:border-rc-primary">
+                    <button id="checkTypeBtn" onclick="checkTypedAnswer()"
+                        class="w-full bg-rc-primary hover:bg-rc-dark text-white font-bold py-3.5 rounded-2xl shadow-sm active:scale-[0.98] 
