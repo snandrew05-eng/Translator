@@ -175,7 +175,6 @@
 
             <!-- Результаты подробного разбора (в стиле Reverso Context) -->
             <div id="translateResult" class="hidden space-y-3">
-
                 <!-- 1. Основная карточка перевода -->
                 <div class="bg-white rounded-2xl shadow-sm border border-rc-border p-4">
                     <div class="flex items-start justify-between gap-2">
@@ -208,7 +207,7 @@
                     </button>
                 </div>
 
-                <!-- 2. Части речи и определения (Free Dictionary API) -->
+                <!-- 2. Части речи и определения -->
                 <div id="definitionsCard" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
                     <div class="flex items-center gap-2">
                         <i data-lucide="book-text" class="w-4 h-4 text-rc-primary"></i>
@@ -225,7 +224,6 @@
                     </div>
                     <div id="examplesList" class="space-y-2.5"></div>
                 </div>
-
             </div>
         </section>
 
@@ -290,6 +288,58 @@
             </div>
         </section>
 
+        <!-- ==================== ВКЛАДКА 3: КАРТОЧКИ ==================== -->
+        <section id="tab-cards" class="tab-content hidden space-y-3.5">
+            <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Карточка <span id="cardCounter">0 / 0</span></span>
+                <button onclick="shuffleFlashcards()"
+                    class="text-xs font-bold text-rc-dark bg-rc-soft px-3 py-1.5 rounded-xl active:scale-95 transition flex items-center gap-1">
+                    <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                    Перемешать
+                </button>
+            </div>
+
+            <div id="flashcardEmpty" class="hidden bg-white rounded-3xl p-8 text-center border border-slate-200 shadow-sm space-y-2">
+                <p class="font-bold text-slate-700">Словарь пока пуст</p>
+                <p class="text-xs text-slate-500">Сохрани слова во вкладке «Перевод» или добавь вручную в «Словаре».</p>
+            </div>
+
+            <div id="flashcardWrapper" class="perspective-1000">
+                <div id="flashcardInner" onclick="flipFlashcard()" class="transform-style-3d relative h-72 cursor-pointer">
+                    <!-- Лицевая сторона -->
+                    <div class="backface-hidden absolute inset-0 bg-white rounded-3xl border border-rc-border shadow-sm p-6 flex flex-col items-center justify-center text-center">
+                        <span id="cardPos" class="text-[11px] font-bold uppercase tracking-wider text-rc-dark bg-rc-soft px-2.5 py-0.5 rounded-full mb-3"></span>
+                        <h2 id="cardFront" class="text-3xl font-extrabold text-slate-900">Word</h2>
+                        <p id="cardPhonetic" class="text-sm text-slate-400 font-mono mt-1.5"></p>
+                        <button type="button" onclick="event.stopPropagation(); speakFlashcard();"
+                            class="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-rc-dark bg-rc-soft px-3.5 py-1.5 rounded-full active:scale-95 transition">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                            Озвучить
+                        </button>
+                        <p class="text-[11px] text-slate-400 mt-auto pt-4">Нажми, чтобы перевернуть</p>
+                    </div>
+                    <!-- Обратная сторона -->
+                    <div class="backface-hidden rotate-y-180 absolute inset-0 bg-rc-dark text-white rounded-3xl shadow-md p-6 flex flex-col items-center justify-center text-center">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-200 mb-2">Перевод</span>
+                        <h2 id="cardBack" class="text-2xl font-extrabold">Перевод</h2>
+                        <p id="cardDefinition" class="text-xs text-blue-100 mt-3 line-clamp-3"></p>
+                        <p id="cardExample" class="text-xs italic text-blue-200 mt-3 line-clamp-2"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="flashcardActions" class="grid grid-cols-2 gap-2.5">
+                <button onclick="rateFlashcard(false)"
+                    class="bg-white border border-rose-200 text-rose-600 font-bold py-3.5 rounded-2xl shadow-sm active:scale-[0.98] transition">
+                    Повторить
+                </button>
+                <button onclick="rateFlashcard(true)"
+                    class="bg-rc-primary hover:bg-rc-dark text-white font-bold py-3.5 rounded-2xl shadow-sm active:scale-[0.98] transition">
+                    Выучено
+                </button>
+            </div>
+        </section>
+
         <!-- ==================== ВКЛАДКА 4: ТЕСТЫ ==================== -->
         <section id="tab-quiz" class="tab-content hidden space-y-3.5">
             <!-- Режим теста -->
@@ -340,4 +390,728 @@
                         onkeydown="if(event.key==='Enter') checkTypedAnswer()"
                         class="w-full border border-slate-300 rounded-2xl px-4 py-3.5 text-center text-base font-semibold focus:outline-none focus:ring-2 focus:ring-rc-primary/25 focus:border-rc-primary">
                     <button id="checkTypeBtn" onclick="checkTypedAnswer()"
-                        class="w-full bg-rc-primary hover:bg-rc-dark text-white font-bold py-3.5 rounded-2xl shadow-sm active:scale-[0.98] 
+                        class="w-full bg-rc-primary hover:bg-rc-dark text-white font-bold py-3.5 rounded-2xl shadow-sm active:scale-[0.98] transition">
+                        Проверить
+                    </button>
+                </div>
+
+                <!-- Результат ответа -->
+                <div id="quizFeedback" class="hidden rounded-2xl p-3 text-sm font-semibold"></div>
+                <button id="nextQuizBtn" onclick="generateQuizQuestion()"
+                    class="hidden w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-2xl transition text-sm">
+                    Следующее слово
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Нижняя панель навигации -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 z-30 pb-[env(safe-area-inset-bottom,0px)]">
+        <div class="max-w-md mx-auto grid grid-cols-4">
+            <button id="nav-translate" onclick="switchTab('translate')" class="nav-btn flex flex-col items-center py-2.5 text-rc-dark font-bold text-[11px] gap-1">
+                <i data-lucide="languages" class="w-5 h-5"></i>
+                <span>Перевод</span>
+            </button>
+            <button id="nav-dictionary" onclick="switchTab('dictionary')" class="nav-btn flex flex-col items-center py-2.5 text-slate-400 font-semibold text-[11px] gap-1">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span>Словарь</span>
+            </button>
+            <button id="nav-cards" onclick="switchTab('cards')" class="nav-btn flex flex-col items-center py-2.5 text-slate-400 font-semibold text-[11px] gap-1">
+                <i data-lucide="layers" class="w-5 h-5"></i>
+                <span>Карточки</span>
+            </button>
+            <button id="nav-quiz" onclick="switchTab('quiz')" class="nav-btn flex flex-col items-center py-2.5 text-slate-400 font-semibold text-[11px] gap-1">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                <span>Тесты</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Модальное окно ручного добавления слова -->
+    <div id="addWordModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-xl space-y-3.5">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-slate-900">Добавить слово</h3>
+                <button onclick="closeAddWordModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <input id="manualEn" type="text" placeholder="Английское слово"
+                class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-rc-primary">
+            <input id="manualRu" type="text" placeholder="Перевод на русский"
+                class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:border-rc-primary">
+            <input id="manualPhonetic" type="text" placeholder="Транскрипция (необязательно)"
+                class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-rc-primary">
+            <button onclick="saveManualWord()"
+                class="w-full bg-rc-primary hover:bg-rc-dark text-white font-bold py-3 rounded-xl transition text-sm">
+                Сохранить
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEYS = {
+            words: 'linguacontext_words_v1',
+            history: 'linguacontext_history_v1',
+            accent: 'linguacontext_accent_v1'
+        };
+
+        const STARTER_WORDS = [
+            { id: '1', en: 'ambiguous', ru: 'двусмысленный', phonetic: '/æmˈbɪɡ.ju.əs/', pos: 'adjective', definition: 'Open to more than one interpretation; not having one obvious meaning.', example: 'His reply was deliberately ambiguous.', learned: false },
+            { id: '2', en: 'resilient', ru: 'устойчивый, выносливый', phonetic: '/rɪˈzɪl.i.ənt/', pos: 'adjective', definition: 'Able to withstand or recover quickly from difficult conditions.', example: 'Communities proved remarkably resilient after the storm.', learned: false },
+            { id: '3', en: 'nuance', ru: 'нюанс, оттенок', phonetic: '/ˈnjuː.ɑːns/', pos: 'noun', definition: 'A subtle difference in or shade of meaning, expression, or sound.', example: 'She captured every nuance of the original text.', learned: true }
+        ];
+
+        let state = {
+            langFrom: 'en',
+            langTo: 'ru',
+            accent: localStorage.getItem(STORAGE_KEYS.accent) || 'US',
+            words: loadJson(STORAGE_KEYS.words, STARTER_WORDS),
+            history: loadJson(STORAGE_KEYS.history, []),
+            dictFilter: 'all',
+            cardDeck: [],
+            cardIndex: 0,
+            quizMode: 'choice',
+            quizScore: 0,
+            quizTotal: 0,
+            quizStreak: 0,
+            currentTranslation: null,
+            deferredInstallPrompt: null,
+            audioUrl: null
+        };
+
+        let quizCurrentWord = null;
+
+        function loadJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function saveWords() {
+            localStorage.setItem(STORAGE_KEYS.words, JSON.stringify(state.words));
+            updateWordCounter();
+        }
+
+        function updateWordCounter() {
+            document.getElementById('headerWordCount').textContent = state.words.length;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'success'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-900 text-white';
+            const el = document.createElement('div');
+            el.className = `${colors} text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-lg pointer-events-auto`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 2600);
+        }
+
+        function getAccentLang() {
+            return state.accent === 'UK' ? 'en-GB' : 'en-US';
+        }
+
+        function toggleAccent() {
+            state.accent = state.accent === 'US' ? 'UK' : 'US';
+            localStorage.setItem(STORAGE_KEYS.accent, state.accent);
+            document.getElementById('accentToggleBtn').textContent = state.accent;
+            showToast(`Акцент: ${state.accent}`);
+        }
+
+        function setupPwa() {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="40" fill="#0B5ED7"/><text x="50%" y="56%" dominant-baseline="middle" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="76" font-weight="800">LC</text></svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            document.getElementById('appleIconLink').href = iconUrl;
+
+            const manifest = {
+                name: 'LinguaContext',
+                short_name: 'LinguaContext',
+                start_url: './',
+                display: 'standalone',
+                background_color: '#F4F7FB',
+                theme_color: '#0B5ED7',
+                icons: [{ src: iconUrl, sizes: '180x180', type: 'image/svg+xml' }]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            document.getElementById('pwaManifestLink').href = URL.createObjectURL(blob);
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                state.deferredInstallPrompt = e;
+                document.getElementById('installPwaBtn').classList.remove('hidden');
+            });
+        }
+
+        async function triggerPwaInstall() {
+            if (!state.deferredInstallPrompt) return;
+            state.deferredInstallPrompt.prompt();
+            await state.deferredInstallPrompt.userChoice;
+            state.deferredInstallPrompt = null;
+            document.getElementById('installPwaBtn').classList.add('hidden');
+        }
+
+        function switchTab(tab) {
+            ['translate', 'dictionary', 'cards', 'quiz'].forEach((name) => {
+                document.getElementById(`tab-${name}`).classList.toggle('hidden', name !== tab);
+                const btn = document.getElementById(`nav-${name}`);
+                btn.className = name === tab
+                    ? 'nav-btn flex flex-col items-center py-2.5 text-rc-dark font-bold text-[11px] gap-1'
+                    : 'nav-btn flex flex-col items-center py-2.5 text-slate-400 font-semibold text-[11px] gap-1';
+            });
+            if (tab === 'dictionary') renderDictionary();
+            if (tab === 'cards') initFlashcards();
+            if (tab === 'quiz') generateQuizQuestion();
+            lucide.createIcons();
+        }
+
+        function swapLanguages() {
+            [state.langFrom, state.langTo] = [state.langTo, state.langFrom];
+            const isEnFirst = state.langFrom === 'en';
+            document.getElementById('langFromBtn').textContent = isEnFirst ? 'Английский' : 'Русский';
+            document.getElementById('langToBtn').textContent = isEnFirst ? 'Русский' : 'Английский';
+            document.getElementById('swapIcon').classList.toggle('rotated');
+        }
+
+        async function pasteIntoTranslator() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    document.getElementById('translateInput').value = text;
+                    showToast('Текст вставлен');
+                }
+            } catch {
+                showToast('Нет доступа к буферу обмена', 'error');
+            }
+        }
+
+        function clearTranslator() {
+            document.getElementById('translateInput').value = '';
+            document.getElementById('translateResult').classList.add('hidden');
+        }
+
+        function speakText(text, lang = 'en-US') {
+            if (!text || !('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = lang;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function speakInputText() {
+            const text = document.getElementById('translateInput').value.trim();
+            speakText(text, state.langFrom === 'en' ? getAccentLang() : 'ru-RU');
+        }
+
+        function playPronunciation() {
+            if (state.audioUrl) {
+                const audio = new Audio(state.audioUrl);
+                audio.play().catch(() => speakText(state.currentTranslation?.en || '', getAccentLang()));
+                return;
+            }
+            speakText(state.currentTranslation?.en || '', getAccentLang());
+        }
+
+        async function fetchGoogleTranslate(text, sl, tl) {
+            const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&dt=bd&q=${encodeURIComponent(text)}`;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Google Translate error');
+            const data = await res.json();
+            const main = (data[0] || []).map((part) => part[0]).join('').trim();
+            const alternatives = [];
+            if (Array.isArray(data[1])) {
+                data[1].forEach((entry) => {
+                    if (Array.isArray(entry[1])) {
+                        entry[1].slice(0, 4).forEach((w) => {
+                            if (!alternatives.includes(w)) alternatives.push(w);
+                        });
+                    }
+                });
+            }
+            return { main, alternatives };
+        }
+
+        async function fetchMyMemory(text, sl, tl) {
+            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sl}|${tl}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            const main = data?.responseData?.translatedText || '';
+            const alternatives = (data?.matches || [])
+                .map((m) => m.translation)
+                .filter((t, i, arr) => t && arr.indexOf(t) === i)
+                .slice(0, 6);
+            return { main, alternatives };
+        }
+
+        async function fetchDictionaryInfo(wordEn) {
+            try {
+                const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(wordEn)}`);
+                if (!res.ok) return null;
+                const data = await res.json();
+                const entry = data[0];
+                const audioObj = (entry.phonetics || []).find((p) => p.audio && p.audio.includes(state.accent === 'UK' ? '-uk' : '-us'))
+                    || (entry.phonetics || []).find((p) => p.audio);
+                const meanings = (entry.meanings || []).slice(0, 3).map((m) => ({
+                    pos: m.partOfSpeech,
+                    defs: (m.definitions || []).slice(0, 2).map((d) => ({
+                        definition: d.definition,
+                        example: d.example || ''
+                    }))
+                }));
+                const examples = [];
+                meanings.forEach((m) => m.defs.forEach((d) => {
+                    if (d.example && examples.length < 5) examples.push(d.example);
+                }));
+                return {
+                    phonetic: entry.phonetic || (entry.phonetics || []).find((p) => p.text)?.text || '',
+                    audio: audioObj ? audioObj.audio : null,
+                    meanings,
+                    examples
+                };
+            } catch {
+                return null;
+            }
+        }
+
+        async function performTranslation() {
+            const query = document.getElementById('translateInput').value.trim();
+            if (!query) return;
+
+            document.getElementById('translateResult').classList.add('hidden');
+            document.getElementById('translateLoading').classList.remove('hidden');
+            state.audioUrl = null;
+
+            try {
+                let tr;
+                try {
+                    tr = await fetchGoogleTranslate(query, state.langFrom, state.langTo);
+                } catch {
+                    tr = await fetchMyMemory(query, state.langFrom, state.langTo);
+                }
+
+                const wordEn = state.langFrom === 'en' ? query.toLowerCase() : tr.main.toLowerCase();
+                const dictInfo = await fetchDictionaryInfo(wordEn.split(/\s+/)[0]);
+
+                state.audioUrl = dictInfo?.audio || null;
+                state.currentTranslation = {
+                    en: state.langFrom === 'en' ? query : tr.main,
+                    ru: state.langFrom === 'ru' ? query : tr.main,
+                    phonetic: dictInfo?.phonetic || '',
+                    pos: dictInfo?.meanings?.[0]?.pos || '',
+                    definition: dictInfo?.meanings?.[0]?.defs?.[0]?.definition || '',
+                    example: dictInfo?.examples?.[0] || ''
+                };
+
+                renderTranslationResult(query, tr, dictInfo);
+                addHistory(query);
+            } catch {
+                showToast('Не удалось получить перевод', 'error');
+            } finally {
+                document.getElementById('translateLoading').classList.add('hidden');
+            }
+        }
+
+        function renderTranslationResult(query, tr, dictInfo) {
+            document.getElementById('resSourceWord').textContent = query;
+            document.getElementById('resPhonetic').textContent = dictInfo?.phonetic || '';
+            document.getElementById('mainTranslationText').textContent = tr.main || '—';
+
+            const altWrap = document.getElementById('altTranslationsWrap');
+            const altList = document.getElementById('altTranslationsList');
+            altList.innerHTML = '';
+            const alts = (tr.alternatives || []).filter((a) => a && a.toLowerCase() !== (tr.main || '').toLowerCase());
+            if (alts.length) {
+                altWrap.classList.remove('hidden');
+                alts.forEach((alt) => {
+                    const chip = document.createElement('button');
+                    chip.className = 'text-xs font-semibold bg-rc-soft text-rc-dark px-2.5 py-1 rounded-lg active:scale-95 transition';
+                    chip.textContent = alt;
+                    chip.onclick = () => {
+                        document.getElementById('mainTranslationText').textContent = alt;
+                        if (state.currentTranslation) {
+                            if (state.langFrom === 'en') state.currentTranslation.ru = alt;
+                            else state.currentTranslation.en = alt;
+                        }
+                    };
+                    altList.appendChild(chip);
+                });
+            } else {
+                altWrap.classList.add('hidden');
+            }
+
+            const defsCard = document.getElementById('definitionsCard');
+            const defsList = document.getElementById('definitionsList');
+            defsList.innerHTML = '';
+            if (dictInfo?.meanings?.length) {
+                defsCard.classList.remove('hidden');
+                dictInfo.meanings.forEach((m) => {
+                    const block = document.createElement('div');
+                    block.innerHTML = `
+                        <span class="inline-block text-[11px] font-bold uppercase bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md mb-1.5">${m.pos}</span>
+                        <ul class="space-y-1 text-xs text-slate-700 list-disc pl-4">
+                            ${m.defs.map((d) => `<li>${d.definition}</li>`).join('')}
+                        </ul>`;
+                    defsList.appendChild(block);
+                });
+            } else {
+                defsCard.classList.add('hidden');
+            }
+
+            const exCard = document.getElementById('examplesCard');
+            const exList = document.getElementById('examplesList');
+            exList.innerHTML = '';
+            if (dictInfo?.examples?.length) {
+                exCard.classList.remove('hidden');
+                const target = (state.currentTranslation?.en || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const regex = target ? new RegExp(`\\b(${target})\\b`, 'gi') : null;
+                dictInfo.examples.forEach((ex) => {
+                    const highlighted = regex ? ex.replace(regex, '<mark class="ctx-hl">$1</mark>') : ex;
+                    const row = document.createElement('div');
+                    row.className = 'flex items-start justify-between gap-2 bg-slate-50 rounded-xl p-2.5 text-xs text-slate-700';
+                    row.innerHTML = `
+                        <p class="leading-relaxed">${highlighted}</p>
+                        <button onclick="speakText(${JSON.stringify(ex)}, getAccentLang())" class="shrink-0 p-1.5 text-rc-dark hover:bg-rc-soft rounded-lg">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                        </button>`;
+                    exList.appendChild(row);
+                });
+            } else {
+                exCard.classList.add('hidden');
+            }
+
+            document.getElementById('translateResult').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function addHistory(word) {
+            state.history = [word, ...state.history.filter((w) => w !== word)].slice(0, 10);
+            localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+            renderHistory();
+        }
+
+        function clearHistory() {
+            state.history = [];
+            localStorage.removeItem(STORAGE_KEYS.history);
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const sec = document.getElementById('historySection');
+            const list = document.getElementById('historyList');
+            if (!state.history.length) return sec.classList.add('hidden');
+            sec.classList.remove('hidden');
+            list.innerHTML = '';
+            state.history.forEach((item) => {
+                const btn = document.createElement('button');
+                btn.className = 'text-xs font-semibold bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-full whitespace-nowrap active:scale-95';
+                btn.textContent = item;
+                btn.onclick = () => {
+                    document.getElementById('translateInput').value = item;
+                    performTranslation();
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        function saveCurrentTranslation() {
+            const cur = state.currentTranslation;
+            if (!cur || !cur.en || !cur.ru) return;
+            const exists = state.words.some((w) => w.en.toLowerCase() === cur.en.toLowerCase());
+            if (exists) return showToast('Слово уже есть в словаре');
+            state.words.unshift({ ...cur, id: String(Date.now()), learned: false });
+            saveWords();
+            showToast('Сохранено в словарь', 'success');
+        }
+
+        function openAddWordModal() {
+            document.getElementById('addWordModal').classList.remove('hidden');
+        }
+
+        function closeAddWordModal() {
+            document.getElementById('addWordModal').classList.add('hidden');
+        }
+
+        function saveManualWord() {
+            const en = document.getElementById('manualEn').value.trim();
+            const ru = document.getElementById('manualRu').value.trim();
+            const phonetic = document.getElementById('manualPhonetic').value.trim();
+            if (!en || !ru) return showToast('Заполни слово и перевод', 'error');
+            state.words.unshift({ id: String(Date.now()), en, ru, phonetic, pos: '', definition: '', example: '', learned: false });
+            saveWords();
+            document.getElementById('manualEn').value = '';
+            document.getElementById('manualRu').value = '';
+            document.getElementById('manualPhonetic').value = '';
+            closeAddWordModal();
+            renderDictionary();
+            showToast('Добавлено', 'success');
+        }
+
+        function setDictFilter(filter) {
+            state.dictFilter = filter;
+            ['all', 'learning', 'learned'].forEach((f) => {
+                const btn = document.getElementById(`filter-${f}`);
+                btn.className = f === filter
+                    ? 'dict-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-rc-dark text-white whitespace-nowrap shadow-sm'
+                    : 'dict-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 whitespace-nowrap';
+            });
+            renderDictionary();
+        }
+
+        function renderDictionary() {
+            const q = (document.getElementById('dictSearch').value || '').trim().toLowerCase();
+            const list = document.getElementById('dictionaryList');
+            const filtered = state.words.filter((w) => {
+                if (state.dictFilter === 'learning' && w.learned) return false;
+                if (state.dictFilter === 'learned' && !w.learned) return false;
+                return !q || w.en.toLowerCase().includes(q) || w.ru.toLowerCase().includes(q);
+            });
+
+            if (!filtered.length) {
+                list.innerHTML = '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">Ничего не найдено</div>';
+                return;
+            }
+
+            list.innerHTML = '';
+            filtered.forEach((w) => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm space-y-1.5';
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900">${w.en}</span>
+                                ${w.phonetic ? `<span class="text-xs text-slate-400 font-mono">${w.phonetic}</span>` : ''}
+                            </div>
+                            <p class="text-sm text-rc-dark font-semibold">${w.ru}</p>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button onclick="speakText(${JSON.stringify(w.en)}, getAccentLang())" class="p-2 text-slate-500 hover:bg-rc-soft rounded-xl">
+                                <i data-lucide="volume-2" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="toggleLearned('${w.id}')" class="p-2 ${w.learned ? 'text-emerald-600 bg-emerald-50' : 'text-slate-400 hover:bg-slate-100'} rounded-xl" title="Выучено">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteWord('${w.id}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl" title="Удалить">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${w.definition ? `<p class="text-xs text-slate-500 leading-relaxed">${w.definition}</p>` : ''}`;
+                list.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function toggleLearned(id) {
+            const word = state.words.find((w) => w.id === id);
+            if (!word) return;
+            word.learned = !word.learned;
+            saveWords();
+            renderDictionary();
+        }
+
+        function deleteWord(id) {
+            state.words = state.words.filter((w) => w.id !== id);
+            saveWords();
+            renderDictionary();
+        }
+
+        function exportDictionaryJson() {
+            const blob = new Blob([JSON.stringify(state.words, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'linguacontext-dictionary.json';
+            a.click();
+        }
+
+        function importDictionaryJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const imported = JSON.parse(reader.result);
+                    if (!Array.isArray(imported)) throw new Error();
+                    state.words = imported;
+                    saveWords();
+                    renderDictionary();
+                    showToast('Словарь загружен', 'success');
+                } catch {
+                    showToast('Некорректный JSON', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function initFlashcards() {
+            state.cardDeck = state.words.filter((w) => !w.learned);
+            if (!state.cardDeck.length) state.cardDeck = [...state.words];
+            state.cardIndex = 0;
+            renderFlashcard();
+        }
+
+        function shuffleFlashcards() {
+            state.cardDeck.sort(() => Math.random() - 0.5);
+            state.cardIndex = 0;
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            const empty = document.getElementById('flashcardEmpty');
+            const wrapper = document.getElementById('flashcardWrapper');
+            const actions = document.getElementById('flashcardActions');
+            const inner = document.getElementById('flashcardInner');
+            inner.classList.remove('rotate-y-180');
+
+            if (!state.cardDeck.length) {
+                empty.classList.remove('hidden');
+                wrapper.classList.add('hidden');
+                actions.classList.add('hidden');
+                document.getElementById('cardCounter').textContent = '0 / 0';
+                return;
+            }
+
+            empty.classList.add('hidden');
+            wrapper.classList.remove('hidden');
+            actions.classList.remove('hidden');
+
+            const card = state.cardDeck[state.cardIndex % state.cardDeck.length];
+            document.getElementById('cardCounter').textContent = `${(state.cardIndex % state.cardDeck.length) + 1} / ${state.cardDeck.length}`;
+            document.getElementById('cardPos').textContent = card.pos || 'слово';
+            document.getElementById('cardFront').textContent = card.en;
+            document.getElementById('cardPhonetic').textContent = card.phonetic || '';
+            document.getElementById('cardBack').textContent = card.ru;
+            document.getElementById('cardDefinition').textContent = card.definition || '';
+            document.getElementById('cardExample').textContent = card.example ? `«${card.example}»` : '';
+        }
+
+        function flipFlashcard() {
+            document.getElementById('flashcardInner').classList.toggle('rotate-y-180');
+        }
+
+        function speakFlashcard() {
+            const card = state.cardDeck[state.cardIndex % state.cardDeck.length];
+            if (card) speakText(card.en, getAccentLang());
+        }
+
+        function rateFlashcard(learned) {
+            const card = state.cardDeck[state.cardIndex % state.cardDeck.length];
+            if (card && learned) {
+                const orig = state.words.find((w) => w.id === card.id);
+                if (orig) {
+                    orig.learned = true;
+                    saveWords();
+                }
+            }
+            state.cardIndex += 1;
+            renderFlashcard();
+        }
+
+        function setQuizMode(mode) {
+            state.quizMode = mode;
+            const choiceBtn = document.getElementById('quizModeChoiceBtn');
+            const typeBtn = document.getElementById('quizModeTypeBtn');
+            choiceBtn.className = mode === 'choice'
+                ? 'flex-1 py-2.5 text-sm font-bold rounded-xl bg-rc-primary text-white transition'
+                : 'flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-600 transition';
+            typeBtn.className = mode === 'type'
+                ? 'flex-1 py-2.5 text-sm font-bold rounded-xl bg-rc-primary text-white transition'
+                : 'flex-1 py-2.5 text-sm font-semibold rounded-xl text-slate-600 transition';
+            document.getElementById('quizChoiceOptions').classList.toggle('hidden', mode !== 'choice');
+            document.getElementById('quizTypeArea').classList.toggle('hidden', mode !== 'type');
+            generateQuizQuestion();
+        }
+
+        function generateQuizQuestion() {
+            const fb = document.getElementById('quizFeedback');
+            const nextBtn = document.getElementById('nextQuizBtn');
+            fb.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            if (!state.words.length) {
+                document.getElementById('quizWordText').textContent = 'Нет слов';
+                return;
+            }
+
+            quizCurrentWord = state.words[Math.floor(Math.random() * state.words.length)];
+            document.getElementById('quizWordText').textContent = quizCurrentWord.en;
+
+            if (state.quizMode === 'choice') {
+                const opts = document.getElementById('quizChoiceOptions');
+                opts.innerHTML = '';
+                const distractors = state.words
+                    .filter((w) => w.id !== quizCurrentWord.id)
+                    .sort(() => Math.random() - 0.5)
+                    .slice(0, 3)
+                    .map((w) => w.ru);
+                const choices = [quizCurrentWord.ru, ...distractors].sort(() => Math.random() - 0.5);
+
+                choices.forEach((choice) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-full py-3 px-4 rounded-2xl border border-slate-200 bg-white font-semibold text-sm text-slate-800 hover:bg-rc-soft transition';
+                    btn.textContent = choice;
+                    btn.onclick = () => checkChoiceAnswer(choice, btn);
+                    opts.appendChild(btn);
+                });
+            } else {
+                const input = document.getElementById('quizTypeInput');
+                input.value = '';
+                input.disabled = false;
+                document.getElementById('checkTypeBtn').disabled = false;
+            }
+        }
+
+        function finishQuizStep(isCorrect, correctText) {
+            state.quizTotal += 1;
+            if (isCorrect) {
+                state.quizScore += 1;
+                state.quizStreak += 1;
+            } else {
+                state.quizStreak = 0;
+            }
+            document.getElementById('quizScore').textContent = state.quizScore;
+            document.getElementById('quizTotal').textContent = state.quizTotal;
+            document.getElementById('quizStreak').textContent = state.quizStreak;
+
+            const fb = document.getElementById('quizFeedback');
+            fb.classList.remove('hidden');
+            fb.className = isCorrect
+                ? 'rounded-2xl p-3 text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200'
+                : 'rounded-2xl p-3 text-sm font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+            fb.textContent = isCorrect ? 'Верно!' : `Неверно. Правильный ответ: ${correctText}`;
+            document.getElementById('nextQuizBtn').classList.remove('hidden');
+        }
+
+        function checkChoiceAnswer(choice, btn) {
+            const buttons = document.querySelectorAll('#quizChoiceOptions button');
+            buttons.forEach((b) => (b.disabled = true));
+            const isCorrect = choice === quizCurrentWord.ru;
+            btn.classList.add(isCorrect ? 'bg-emerald-100' : 'bg-rose-100', isCorrect ? 'border-emerald-500' : 'border-rose-500');
+            finishQuizStep(isCorrect, quizCurrentWord.ru);
+        }
+
+        function checkTypedAnswer() {
+            const input = document.getElementById('quizTypeInput');
+            const val = input.value.trim().toLowerCase();
+            if (!val) return;
+            input.disabled = true;
+            document.getElementById('checkTypeBtn').disabled = true;
+            const accepted = quizCurrentWord.ru.toLowerCase().split(/[,;/]/).map((s) => s.trim());
+            const isCorrect = accepted.some((a) => a && (val === a || quizCurrentWord.ru.toLowerCase().includes(val)));
+            finishQuizStep(isCorrect, quizCurrentWord.ru);
+        }
+
+        document.getElementById('accentToggleBtn').textContent = state.accent;
+        updateWordCounter();
+        renderHistory();
+        setupPwa();
+        lucide.createIcons();
+    </script>
+</body>
+</html>
